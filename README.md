@@ -1,6 +1,6 @@
 # Hats Off
 
-A turn-based physics shooting game for phone or computer. Two teams in silly hats stand on canal rooftops and take turns lobbing carrots, pies, geese and anvils.
+A turn-based physics shooting game for phone or computer. Two teams in silly hats stand on canal rooftops and take turns lobbing carrots, pies, geese, anvils and lots of cartoon explosives.
 
 **Play:** https://zain-io.github.io/hats-off/
 
