@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Hats Off</title>
-<meta name="claude:search" content="A turn-based physics shooting game for phone or computer. Two teams of floppy townsfolk in silly hats stand on canal rooftops and take turns lobbing carrots, pies, geese, anvils and lots of cartoon explosives. The player drags to set the angle and power, then lets go to shoot. Bright cartoon look, ten arenas plus endless levels. An artillery, ragdoll battle game.">
+<meta name="claude:search" content="A turn-based physics shooting game for phone or computer. Two teams of floppy townsfolk in silly hats stand on canal rooftops and take turns lobbing carrots, pies, geese, anvils and cartoon explosives, or swinging golf clubs and a softball bat. The player drags to set the angle and power, then lets go to shoot. Bright cartoon look, ten arenas plus endless levels. An artillery, ragdoll battle game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Nunito:wght@700;900&display=swap">
 <style>
@@ -24,8 +24,9 @@ h1{font:400 16px/1.1 Chango,system-ui,sans-serif;margin:0 100px 0 0;width:fit-co
 #panel{position:fixed;bottom:0;left:0;right:0;padding:0 16px 14px;max-width:760px;margin:auto;pointer-events:none}
 #panel p{margin:0 auto 8px;color:#fff;text-align:center;font-weight:900;text-wrap:balance}
 #items{display:flex;gap:8px;overflow-x:auto;padding:4px;justify-content:safe center;scrollbar-width:none;pointer-events:auto}
-#items button{flex:none;width:78px;background:var(--cream);padding:4px 2px 6px;font-size:13px;line-height:1.15}
+#items button{position:relative;flex:none;width:78px;background:var(--cream);padding:4px 2px 6px;font-size:13px;line-height:1.15}
 #items button[aria-pressed=true]{background:var(--hot);color:#fff}
+#items b{position:absolute;top:3px;right:6px;font-weight:900}
 #items canvas{display:block;margin:auto;width:42px;height:42px}
 button.go{background:var(--hot);color:#fff;font:400 21px Chango,system-ui,sans-serif;min-height:54px;width:100%;margin-top:10px}
 #end{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:#33203f77}
@@ -54,12 +55,15 @@ const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),clamp=(v,
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- content ---------- */
+// club is swung to hit a ball, volley how many balls in a row
 // boom blast radius (goes off on contact), fuse steps until it goes off instead, stick clings to what it hits,
 // hops blasts while bouncing, kids [piece, how many] thrown out, split breaks up in mid-air, strike calls in the pigeons
 // n name, dmg damage, r radius, kb knockback, ammo uses in each battle, at = level that unlocks it
 const ITEMS={
  carrot:{n:'Carrot',dmg:26,r:11,kb:4,mass:.8,ammo:Infinity,at:1,tip:'never runs out'},
  pie:{n:'Pie',dmg:36,r:15,kb:6,mass:1.2,ammo:3,at:1,tip:'a big splat'},
+ golf:{n:"Dad's golf clubs",dmg:18,r:8,kb:5,mass:.8,ammo:2,bounce:.7,club:'iron9',ball:'golfball',volley:3,at:1,tip:'three quick balls that bounce'},
+ bat:{n:"Mom's softball bat",dmg:42,r:13,kb:16,mass:3,ammo:2,bounce:.45,club:'slugger',ball:'softball',at:1,tip:'one line drive that sends people flying'},
  duck:{n:'Duck',dmg:27,r:16,kb:5,mass:1.2,ammo:2,hits:3,bounce:.88,at:2,tip:'bounces for up to three hits'},
  cabbage:{n:'Cabbage',dmg:38,r:19,kb:11,mass:4,ammo:2,bounce:.45,at:3,tip:'knocks people off roofs'},
  popcorn:{n:'Popcorn',dmg:12,r:8,kb:2,mass:.3,ammo:2,burst:6,at:4,tip:'six pieces that spread out'},
@@ -91,9 +95,9 @@ const LV=[
  {n:'Noisy neighbours',s:[['house',185,0,310],['house',550,-40,260]],l:[['crate',290,0]],m:[[120,0],[210,0],[60,0]],f:[[590,-40],[500,-40]],e:['carrot']},
  {n:'Upstairs',s:[['house',175,0,290],['house',560,-170,240]],l:[['crate',480,-170]],m:[[190,0],[110,0],[55,0]],f:[[590,-170],[520,-170]],e:['carrot','pie']},
  {n:'Party wall',s:[['house',360,0,650],['house',360,-210,46]],l:[],m:[[110,0],[200,0],[60,0]],f:[[610,0],[510,0]],e:['pie','bomb','carrot']},
- {n:'Bouncy awning',s:[['house',130,-70,220],['awning',360,-10,170],['house',590,-70,220]],l:[],m:[[90,-70],[180,-70],[50,-70]],f:[[630,-70],[540,-70],[670,-70]],e:['duck','carrot']},
+ {n:'Bouncy awning',s:[['house',130,-70,220],['awning',360,-10,170],['house',590,-70,220]],l:[],m:[[90,-70],[180,-70],[50,-70]],f:[[630,-70],[540,-70],[670,-70]],e:['duck','golf','carrot']},
  {n:'Cactus corner',s:[['house',360,0,650],['cactus',360,-30,150],['plank',360,-250,190]],l:[['melon',320,-250],['melon',390,-250]],m:[[100,0],[190,0],[60,0]],f:[[620,0],[530,0],[660,0]],e:['cabbage','carrot']},
- {n:'Swinging melon',s:[['house',140,-110,230],['house',580,-110,230]],l:[['swing',360,-640,470]],m:[[100,-110],[190,-110],[60,-110]],f:[[620,-110],[530,-110],[660,-110]],e:['popcorn','pie']},
+ {n:'Swinging melon',s:[['house',140,-110,230],['house',580,-110,230]],l:[['swing',360,-640,470]],m:[[100,-110],[190,-110],[60,-110]],f:[[620,-110],[530,-110],[660,-110]],e:['popcorn','bat','pie']},
  {n:'Up the steps',s:[['house',130,0,230],['house',345,-110,140],['house',570,-230,230]],l:[['crate',345,-110]],m:[[80,0],[180,0],[345,-110]],f:[[610,-230],[520,-230],[660,-230]],e:['duck','cabbage','jam']},
  {n:'Tall order',s:[['house',120,-260,200],['house',360,0,150],['house',600,-260,200]],l:[['crate',360,0],['crate',360,-70]],m:[[90,-260],[160,-260],[50,-260]],f:[[630,-260],[560,-260],[670,-260]],e:['rocket','carrot','boing']},
  {n:'Melon bridge',s:[['house',100,-110,170],['plank',360,-110,250],['house',620,-110,170]],l:[['melon',300,-110],['melon',360,-110],['melon',420,-110],['melon',330,-160]],m:[[80,-110],[150,-110],[45,-110]],f:[[640,-110],[570,-110],[675,-110]],e:['goose','duck','fruitcake']},
@@ -216,16 +220,18 @@ function spawn(k,team,x,y,vx,vy,mul){
  const it=ITEMS[k]||BITS[k],b=Bodies.circle(x,y,it.r,{frictionAir:0,friction:.4,restitution:it.bounce||.12,collisionFilter:{category:PCAT[team],mask:1|CAT[1-team]}});
  Body.setMass(b,it.mass);Object.assign(b,{it,key:k,team,mul,live:it.hits||1,hops:it.hops,age:0,seen:new Map(),dmg:it.dmg*mul});
  Body.setVelocity(b,{x:vx,y:vy});if(!it.home&&!it.trail&&k!=='carrot')Body.setAngularVelocity(b,rnd(-.2,.2));projs.push(b);Composite.add(W,b)}
+const whack=k=>k==='bat'?(snd(700,160,.12,'square',.12),snd(160,60,.15,'triangle',.2)):snd(1500,700,.06,'square',.07);
 function shoot(s,k,a,v){
- const it=ITEMS[k],o=hand(s);s.swing=16;s.shots++;s.face=Math.cos(a)<0?-1:1;if(!s.team)ammo[k]--;
+ const it=ITEMS[k],o=hand(s);s.swing=16;s.club=k;s.shots++;s.face=Math.cos(a)<0?-1:1;if(!s.team)ammo[k]--;
  const mul=(s.team?.8+(S.level-1)*.022:1+S.pw*.12)*(s.k>1?.75:1);
  for(let i=0;i<(it.burst||1);i++){const j=it.burst?rnd(-.09,.09):0,u=v*(it.burst?rnd(.92,1.08):1);spawn(k,s.team,o.x,o.y,Math.cos(a+j)*u,Math.sin(a+j)*u,mul)}
- phase='fly';clock=0;hold=false;pw=0;snd(260,760,.16,'sine',.1);ui()}
+ for(let i=1;i<(it.volley||1);i++){const j=a+rnd(-.05,.05),u=v*rnd(.95,1.05);drops.push({t:i*20,s,k,team:s.team,x:o.x,y:o.y,vx:Math.cos(j)*u,vy:Math.sin(j)*u,mul})}
+ phase='fly';clock=0;hold=false;pw=0;it.club?whack(k):snd(260,760,.16,'sine',.1);ui()}
 const speed=()=>(5+14*pw)*(ITEMS[item].slow||1);
 function step(){
  tick++;
  if(phase==='think'){clock--;active.aim=plan.a;active.face=Math.cos(plan.a)<0?-1:1;if(clock<=0)shoot(active,plan.item,plan.a,plan.v)}
- for(const d of drops)if(--d.t<=0)spawn('egg',d.team,d.x,d.y,0,3,d.mul);drops=drops.filter(d=>d.t>0);
+ for(const d of drops)if(--d.t<=0){if(d.s){spawn(d.k,d.team,d.x,d.y,d.vx,d.vy,d.mul);d.s.swing=16;whack(d.k)}else spawn('egg',d.team,d.x,d.y,0,3,d.mul)}drops=drops.filter(d=>d.t>0);
  for(const f of flock)f.x+=f.vx;flock=flock.filter(f=>f.x>-900&&f.x<1620);
  for(const p of [...projs]){p.age++;const v=p.velocity;if(p.wait)p.wait--;
   if(p.stuck){const o=p.stuck;Body.setPosition(p,{x:o.b.position.x+o.x,y:o.b.position.y+o.y});Body.setVelocity(p,{x:0,y:0})}
@@ -279,7 +285,7 @@ function ui(){
  const mine=phase==='aim',x=$('items').scrollLeft;
  $('hint').textContent=mine?`${active.look.name}'s turn: drag to aim, drag further for more power, let go to shoot`:phase==='think'?'Their turn':'';
  $('items').replaceChildren(...ORDER.map(k=>{const b=document.createElement('button'),c=document.createElement('canvas'),ok=has(k),n=ammo[k];c.width=c.height=84;const q=c.getContext('2d');q.translate(42,44);q.scale(1.6,1.6);if(!ok)q.globalAlpha=.4;drawItem(q,k,17);
-  b.append(c,ok?`${ITEMS[k].n}${n===Infinity?'':' ×'+n}`:`Level ${ITEMS[k].at}`);b.title=ITEMS[k].tip;b.disabled=!ok||!mine||n<=0;b.setAttribute('aria-pressed',item===k);
+  b.append(c,ok?ITEMS[k].n:`Level ${ITEMS[k].at}`);if(ok&&n!==Infinity){const m=document.createElement('b');m.textContent='×'+n;b.append(m)}b.title=ITEMS[k].tip;b.disabled=!ok||!mine||n<=0;b.setAttribute('aria-pressed',item===k);
   b.onclick=()=>{item=k;ui();$('hint').textContent=`${ITEMS[k].n}: ${ITEMS[k].tip}`;wake();snd(500,800,.07)};return b}));$('items').scrollLeft=x}
 
 $('items').addEventListener('wheel',e=>{$('items').scrollLeft+=e.deltaY},{passive:true});
@@ -320,6 +326,12 @@ function drawItem(q,k,r){q.save();q.scale(r/20,r/20);
  if(k==='kernel'){ci(q,-7,-3,11,'#fff3c4');ci(q,7,-6,11,'#fff3c4');ci(q,2,8,11,'#fff3c4');ci(q,1,0,6,'#f2c455')}
  if(k==='rocket'){rr(q,-30,-2,24,4,1,'#a86b3c');rr(q,-14,-9,28,18,3,'#e5341d');q.fillStyle='#ffd23f';q.fillRect(-7,-9,5,18);q.fillRect(4,-9,5,18);poly(q,'#0fa296',14,-13,29,0,14,13)}
  const fuse=(x,y)=>{q.strokeStyle='#e9c98a';q.lineWidth=3.5;q.lineCap='round';q.beginPath();q.moveTo(x,y);q.quadraticCurveTo(x+2,y-9,x+10,y-9);q.stroke();ci(q,x+11,y-9,5,'#ff7a3d');ci(q,x+11,y-9,2.6,'#fff3b0')};
+ if(k==='golf'){for(const [x,y,c] of [[-8,-22,'#c3cbd8'],[1,-26,'#8893a8'],[9,-21,'#c3cbd8']]){rr(q,x-1.5,y,3,22,1,'#5f6a80');rr(q,x-2,y-3,11,7,3,c)}q.save();q.rotate(.12);rr(q,-13,-6,26,30,5,INK);rr(q,-10.5,-4,21,25.5,4,'#1d7fc2');rr(q,-10.5,-4,21,6,2,'#fff4dc');rr(q,-6,8,12,9,3,'#0f5a94');q.restore();ci(q,17,17,5.5,INK);ci(q,17,17,4,'#fff')}
+ if(k==='bat'){q.save();q.translate(-15,17);q.rotate(-.78);q.scale(.86,.95);drawItem(q,'slugger',20);q.restore();q.save();q.translate(12,14);q.scale(.42,.42);drawItem(q,'softball',20);q.restore()}
+ if(k==='iron9'){rr(q,-7,-3,16,6,3,INK);rr(q,8,-1.6,42,3.2,1,'#c3cbd8');q.fillStyle=INK;q.beginPath();q.roundRect(44,-5,13,21,5);q.fill();q.fillStyle='#dfe5ee';q.beginPath();q.roundRect(46,-3,9,17,4);q.fill()}
+ if(k==='slugger'){q.fillStyle=INK;q.beginPath();q.moveTo(-8,-5);q.lineTo(10,-4);q.lineTo(30,-9);q.lineTo(50,-9);q.arc(50,0,9,-Math.PI/2,Math.PI/2);q.lineTo(30,9);q.lineTo(10,4);q.lineTo(-8,5);q.fill();q.fillStyle='#ff5a9d';q.beginPath();q.moveTo(8,-2);q.lineTo(30,-6.5);q.lineTo(50,-6.5);q.arc(50,0,6.5,-Math.PI/2,Math.PI/2);q.lineTo(30,6.5);q.lineTo(8,2);q.fill();rr(q,-6,-2.6,15,5.2,2,'#fff4dc');q.fillStyle='#fff4dc';q.fillRect(33,-6.5,4,13);q.fillRect(41,-6.5,4,13)}
+ if(k==='golfball'){ci(q,0,0,20,INK);ci(q,0,0,15,'#fff');for(const [x,y] of [[-6,-5],[2,-8],[7,0],[-1,1],[-7,5],[3,8]])ci(q,x,y,2,'#c3cbd8')}
+ if(k==='softball'){ci(q,0,0,20,INK);ci(q,0,0,17,'#e6f04a');q.strokeStyle='#e5341d';q.lineWidth=2.6;for(const d of [-1,1]){q.beginPath();q.arc(d*20,0,13,d<0?-.9:Math.PI-.9,d<0?.9:Math.PI+.9);q.stroke()}}
  if(k==='bomb'){rr(q,-6,-22,12,9,2,'#6b5a78');fuse(0,-21);ci(q,0,1,18,INK);ci(q,-1,0,15.5,'#54406a');ci(q,-7,-6,4.5,'#a48dbd')}
  if(k==='dynamite'){fuse(0,-17);for(const [x,c] of [[-17,'#c22a1c'],[6,'#c22a1c'],[-6,'#f0523a']]){rr(q,x,-17,12,36,3,c);rr(q,x,-17,12,5,2,'#ffc9a0')}rr(q,-19,-3,39,8,2,INK);ci(q,0,1,6,'#fff4dc');q.strokeStyle=INK;q.lineWidth=2;q.beginPath();q.moveTo(0,1);q.lineTo(0,-3);q.moveTo(0,1);q.lineTo(3,1);q.stroke()}
  if(k==='jam'){rr(q,-16,-14,32,33,8,'#fff4dc');rr(q,-13,-8,26,24,6,'#b3174f');el(q,-3,18,11,5,0,'#b3174f');ci(q,11,17,4,'#b3174f');rr(q,-18,-21,36,10,4,'#0fa296');for(let i=-2;i<3;i++)rr(q,i*7-1.5,-21,3,10,1,'#fff4dc');rr(q,-8,-3,16,11,2,'#fff4dc');ci(q,0,2.5,3.5,'#e5341d')}
@@ -364,7 +376,9 @@ function drawMan(q,s){
  if(s.hat){q.translate(0,-13);drawHat(q,l.hat)}q.restore();
  if(aiming||s.swing>0&&stand){const a=aiming?(phase==='aim'?ang:s.aim):s.last||0;s.last=a;const S0={x:s.x+f*10*k,y:s.y-84*k},H={x:S0.x+Math.cos(a)*30*k,y:S0.y+Math.sin(a)*30*k};
   for(const [W2,C] of [[14,INK],[9,skin]]){q.strokeStyle=C;q.lineWidth=W2*k;q.beginPath();q.moveTo(S0.x,S0.y);q.lineTo(H.x,H.y);q.stroke()}
-  if(aiming){const it=phase==='aim'?item:s.holds;q.save();q.translate(H.x+Math.cos(a)*9*k,H.y+Math.sin(a)*9*k);if(it==='carrot'||ITEMS[it].trail)q.rotate(a);else q.scale(f,1);drawItem(q,it,Math.max(15,ITEMS[it].r)*Math.min(k,1.2));q.restore()}}
+  const wk=aiming?(phase==='aim'?item:s.holds):s.club,wc=ITEMS[wk]?.club;
+  if(wc){const u=aiming?0:1-s.swing/16,e=u*u*(3-2*u);q.save();q.translate(H.x,H.y);q.rotate(a+f*(-2+2.9*e));q.scale(k,k*f);drawItem(q,wc,20);q.restore()}
+  else if(aiming){const it=wk;q.save();q.translate(H.x+Math.cos(a)*9*k,H.y+Math.sin(a)*9*k);if(it==='carrot'||ITEMS[it].trail)q.rotate(a);else q.scale(f,1);drawItem(q,it,Math.max(15,ITEMS[it].r)*Math.min(k,1.2));q.restore()}}
  else arm(near);
  if(!s.dead){const x=clamp(h.position.x,46,674)-38,y=h.position.y-(s.hat?72:36)*k;rr(q,x-3,y-3,82,14,7,INK);rr(q,x,y,Math.max(8,76*s.hp/s.max),8,4,s.team?'#ff5f86':'#35d0c0')}}
 function drawProp(q,b){q.save();if(b.pin){q.strokeStyle=INK;q.lineWidth=5;q.beginPath();q.moveTo(b.pin.x,b.pin.y-400);q.lineTo(b.pin.x,b.pin.y);q.lineTo(b.position.x,b.position.y);q.stroke()}
@@ -376,7 +390,7 @@ function draw(){
  for(const b of props)drawProp(g,b);
  for(const h of hats){g.save();g.translate(h.x,h.y);g.rotate(h.a);g.scale(h.k,h.k);drawHat(g,h.hat);g.restore()}
  for(const s of folk)if(s.dead)drawMan(g,s);for(const s of folk)if(!s.dead)drawMan(g,s);
- for(const p of projs){g.save();g.translate(p.position.x,p.position.y);if(p.it.home)g.scale(Math.sign(p.velocity.x)||1,1);else g.rotate((p.key==='carrot'||p.it.trail)&&p.live?Math.atan2(p.velocity.y,p.velocity.x):p.angle);drawItem(g,p.it.burst?'kernel':p.key,p.key==='carrot'?17:p.it.r+2);g.restore();
+ for(const p of projs){g.save();g.translate(p.position.x,p.position.y);if(p.it.home)g.scale(Math.sign(p.velocity.x)||1,1);else g.rotate((p.key==='carrot'||p.it.trail)&&p.live?Math.atan2(p.velocity.y,p.velocity.x):p.angle);drawItem(g,p.it.burst?'kernel':p.it.ball||p.key,p.key==='carrot'?17:p.it.r+2);g.restore();
   if(p.it.fuse&&(p.stuck||!p.it.stick)){const u=p.age/p.it.fuse;g.strokeStyle=p.age%14<7?'#fff':'#e5341d';g.lineWidth=5;g.beginPath();g.arc(p.position.x,p.position.y,p.it.r+13,-Math.PI/2,-Math.PI/2+TAU*(1-u));g.stroke()}}
  for(const p of parts){g.globalAlpha=Math.min(1,p.t/18);if(p.ring){g.strokeStyle=p.c;g.lineWidth=10;g.beginPath();g.arc(p.x,p.y,p.ring*(1-p.t/30),0,TAU);g.stroke()}else if(p.flash){ci(g,p.x,p.y,p.flash,'#ff9a3d');ci(g,p.x,p.y,p.flash*.6,'#fff3b0')}else ci(g,p.x,p.y,p.r,p.c)}g.globalAlpha=1;
  for(const f of flock){g.save();g.translate(f.x,f.y);g.scale(f.vx<0?-1:1,1);drawItem(g,'pigeons',24);g.restore()}
