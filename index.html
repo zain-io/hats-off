@@ -321,12 +321,26 @@ function town(q,L,R,base,c,seed,h0){ // a row of gabled houses in one flat colou
  let x=L-(seed*37%60),i=seed;while(x<R){const w=58+(i*47%50),h=h0+(i*83%110);q.fillStyle=c;q.fillRect(x,base-h,w+1,h+200);
   if(i%3===0)poly(q,c,x-5,base-h,x+w/2,base-h-w*.55,x+w+5,base-h);else if(i%3===1){q.beginPath();q.arc(x+w/2,base-h,w/2,Math.PI,0);q.fill()}else for(let k=0;k<3;k++)q.fillRect(x+w/2-w*(.4-k*.13),base-h-10-k*11,w*(.8-k*.26),12);
   q.fillStyle='#fff3c255';for(let a=0;a<2;a++)for(let b=0;b<3;b++)if((i+a+b)%3)q.fillRect(x+w*(.2+a*.38),base-h+18+b*34,w*.2,17);x+=w;i++}}
+// a message in the sky for one day only, by the date on the player's own device
+const PARTY={y:2026,m:12,d:28,lines:['Happy Birthday','Ayaan!']};
+const isParty=()=>{const t=new Date();return t.getFullYear()===PARTY.y&&t.getMonth()+1===PARTY.m&&t.getDate()===PARTY.d};
+let party=isParty();
+setInterval(()=>{if(isParty()!==party){party=!party;if(arena)paintBg()}},20000);
+document.fonts?.load('40px Chango').then(()=>{if(party&&arena)paintBg()}).catch(()=>{});
+function paintParty(q){
+ const C=['#e5341d','#ffd23f','#1d7fc2','#5cae3c','#ff5a9d','#7a3fa0'],top=(104-oy)/sc,y0=Math.max(top+66,-600);
+ q.strokeStyle='#fff';q.lineWidth=4;q.beginPath();q.moveTo(0,y0-62);q.quadraticCurveTo(360,y0-12,720,y0-62);q.stroke();
+ for(let i=0;i<15;i++){const u=(i+.5)/15,x=u*720,y=y0-62+100*u*(1-u);poly(q,C[i%6],x-17,y,x+17,y,x,y+30)}
+ for(const [x,y,c] of [[52,150,0],[104,196,1],[668,150,4],[616,196,2]]){const Y=y0+y;q.strokeStyle='#fff';q.lineWidth=2.5;q.beginPath();q.moveTo(x,Y+34);q.quadraticCurveTo(x+12,Y+60,x,Y+92);q.stroke();poly(q,C[c],x-7,Y+41,x+7,Y+41,x,Y+30);el(q,x,Y,28,34,0,C[c]);el(q,x-10,Y-12,6,10,.4,'#ffffff90')}
+ q.textAlign='center';q.lineJoin='round';PARTY.lines.forEach((l,i)=>{let f=i?84:66;q.font=f+'px Chango,sans-serif';const w=q.measureText(l).width,m=i?400:640;if(w>m){f*=m/w;q.font=f+'px Chango,sans-serif'}
+  const y=y0+(i?168:78);q.strokeStyle=INK;q.lineWidth=16;q.strokeText(l,360,y);q.fillStyle=i?'#ffd23f':'#fff';q.fillText(l,360,y)})}
 function paintBg(){
  bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;const q=bg.getContext('2d');q.setTransform(sc*dpr,0,0,sc*dpr,ox*dpr,oy*dpr);
  const [a,b,c,d]=look,L=-ox/sc-5,R=(vw-ox)/sc+5,T=-oy/sc-5,B=(vh-oy)/sc+5;
  const gr=q.createLinearGradient(0,T,0,SEA);gr.addColorStop(0,a);gr.addColorStop(1,b);q.fillStyle=gr;q.fillRect(L,T,R-L,B-T);
  ci(q,520,-470,120,'#ffffff2b');ci(q,520,-470,78,'#fffbe4');
  for(const [x,y,k] of [[110,-600,1],[640,-640,.8],[300,-420,.6],[-240,-520,1.1],[980,-470,1]]){q.save();q.translate(x,y);q.scale(k,k);q.fillStyle='#ffffffb0';q.beginPath();q.roundRect(-80,0,160,34,17);q.arc(-25,0,32,0,TAU);q.arc(22,-6,40,0,TAU);q.fill();q.restore()}
+ if(party)paintParty(q);
  q.globalAlpha=.45;town(q,L,R,SEA,c,4,190);q.globalAlpha=1;town(q,L,R,SEA,d,11,70);
  const sea=q.createLinearGradient(0,SEA,0,B);sea.addColorStop(0,'#17908f');sea.addColorStop(1,'#0a4a5c');q.fillStyle=sea;q.fillRect(L,SEA,R-L,B-SEA);
  arena.solids.forEach((s,i)=>{const x=s.position.x-s.w/2,y=s.top,w=s.w;
@@ -447,6 +461,6 @@ let last=0,acc=0;
 function frame(t){acc+=Math.min(60,t-last)*(slow>0?.3:1);last=t;while(acc>16.67){acc-=16.67;step();if(slow>0)slow--}draw();requestAnimationFrame(frame)}
 const start=d=>{load(d);size();build();addEventListener('resize',size);requestAnimationFrame(t=>{last=t;frame(t)})};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
-window.hatsOff={step,build,solve,shoot,has,get S(){return S},get phase(){return phase},get active(){return active},get folk(){return folk},get ammo(){return ammo},get won(){return won},get pw(){return pw},get projs(){return projs}}; // for testing in the console
+window.hatsOff={step,build,solve,shoot,has,get S(){return S},get phase(){return phase},get active(){return active},get folk(){return folk},get ammo(){return ammo},get won(){return won},get pw(){return pw},get projs(){return projs},get party(){return party}}; // for testing in the console
 hot?.ready?hot.ready(start):start(hot?.data);
 }}</script></body></html>
